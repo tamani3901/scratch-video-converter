@@ -213,7 +213,7 @@
 <div class="container">
   <div class="header-area">
     <h1>Scratch 描画データ変換ツール</h1>
-    <button class="help-btn" id="openHelpBtn">📖 使い方・ガイド</button>
+    <button type="button" class="help-btn" id="openHelpBtn">📖 使い方・ガイド</button>
   </div>
 
   <div class="control-panel">
@@ -257,10 +257,10 @@
     <div class="checkbox-box">
       <label class="checkbox-label" for="shortFormatCheckbox">
         <input type="checkbox" id="shortFormatCheckbox">
-        <span>短縮表記モードを有効にする（#RGB 4文字形式）</span>
+        <span>短縮表記モードを有効にする（#rgb 4文字形式）</span>
       </label>
       <div class="warning-note">
-        ⚠️ <strong>注意：</strong>チェックを入れると色データが4文字（<code>#RGB</code>）に短縮されるため、通常の<code>0xRRGGBB</code>形式（約1,677万色）に比べて<strong>表現できる色数が少なくなります（4,096色）</strong>。また、<strong>分割数は「1分割（1ファイル固定）」に自動固定</strong>されます。
+        ⚠️ <strong>注意：</strong>チェックを入れると色データが4文字（<code>#rgb</code>）に短縮されるため、標準の<code>#rrggbb</code>形式（約1,677万色）に比べて<strong>表現できる色数が少なくなります（4,096色）</strong>。また、<strong>分割数は「1分割（1ファイル固定）」に自動固定</strong>されます。
       </div>
     </div>
 
@@ -296,7 +296,7 @@
   </div>
   <p id="statusText">待機中...</p>
 
-  <button class="main-btn" id="convertBtn" disabled>データ作成＆変換実行</button>
+  <button type="button" class="main-btn" id="convertBtn" disabled>データ作成＆変換実行</button>
 </div>
 
 <!-- 使い方モーダル -->
@@ -305,7 +305,7 @@
     <span class="close-btn" id="closeHelpBtn">&times;</span>
     <h2 style="color:#89b4fa; margin-top:0;">📖 使い方＆設定ガイド</h2>
     
-    <p>このツールは、動画や画像を Scratch のペン描画機能で再生するためのテキストデータ（16進数カラー配列）に変換します。</p>
+    <p>このツールは、動画や画像を Scratch のペン描画機能で再生するためのテキストデータ（<code>#rrggbb</code> 形式の16進数カラー配列）に変換します。</p>
 
     <div class="guide-section">
       <h3>🎬 Scratch動画プレイヤー用ファイルの作り方</h3>
@@ -314,7 +314,7 @@
         <li><strong>高さの設定:</strong> 描画速度と負荷の兼ね合いから <strong>90</strong> を推奨します（※対応プレイヤーの仕様に合わせて指定してください）。</li>
         <li><strong>動画の長さ・FPS指定:</strong> 用途に合わせてカット上限を設定します。軽量かつスムーズに動く <strong>15 fps</strong> が最もおすすめです。</li>
         <li><strong>分割ファイル数の設定:</strong> データを Scratch のリストに読み込ませる際のメモリ負荷を分散するため、長尺動画は 2〜4 分割に設定してください。</li>
-        <li><strong>短縮表記モード:</strong> データ容量・文字数を抑えたい場合はチェックを入れます（1色あたり4文字の <code>#RGB</code> 形式で出力され、色数は4,096色・分割数は1ファイル固定になります）。</li>
+        <li><strong>短縮表記モード:</strong> データ容量・文字数を抑えたい場合はチェックを入れます（1色あたり4文字の <code>#rgb</code> 形式で出力され、色数は4,096色・分割数は1ファイル固定になります）。</li>
       </ol>
       
       <div class="hint-box">
@@ -364,8 +364,8 @@
   let previousSplitValue = splitSelect.value;
 
   // モーダル開閉
-  openHelpBtn.onclick = () => helpModal.style.display = "block";
-  closeHelpBtn.onclick = () => helpModal.style.display = "none";
+  openHelpBtn.onclick = () => { helpModal.style.display = "block"; };
+  closeHelpBtn.onclick = () => { helpModal.style.display = "none"; };
   window.onclick = (e) => { if (e.target === helpModal) helpModal.style.display = "none"; };
 
   // 短縮表記モードチェックボックス制御
@@ -441,7 +441,7 @@
   }
 
   function drawAspectFit(element, srcW, srcH, targetW, targetH) {
-    ctx.fillStyle = "#FFFFFF";
+    ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, targetW, targetH);
 
     const scale = Math.min(targetW / srcW, targetH / srcH);
@@ -459,22 +459,20 @@
 
     if (isShortFormat) {
       for (let i = 0; i < imgData.length; i += 4) {
-        const r = Math.round(imgData[i] / 17).toString(16).toUpperCase();
-        const g = Math.round(imgData[i + 1] / 17).toString(16).toUpperCase();
-        const b = Math.round(imgData[i + 2] / 17).toString(16).toUpperCase();
+        const r = Math.round(imgData[i] / 17).toString(16);
+        const g = Math.round(imgData[i + 1] / 17).toString(16);
+        const b = Math.round(imgData[i + 2] / 17).toString(16);
         lines.push(`#${r}${g}${b}`);
       }
     } else {
       for (let i = 0; i < imgData.length; i += 4) {
-        const r = imgData[i].toString(16).padStart(2, '0').toUpperCase();
-        const g = imgData[i + 1].toString(16).padStart(2, '0').toUpperCase();
-        const b = imgData[i + 2].toString(16).padStart(2, '0').toUpperCase();
-        lines.push(`0x${r}${g}${b}`);
+        const r = imgData[i].toString(16).padStart(2, '0');
+        const g = imgData[i + 1].toString(16).padStart(2, '0');
+        const b = imgData[i + 2].toString(16).padStart(2, '0');
+        lines.push(`#${r}${g}${b}`);
       }
     }
-    return lines.join('
-') + '
-';
+    return lines.join('\n') + '\n';
   }
 
   // メイン変換処理
@@ -508,11 +506,7 @@
         drawAspectFit(img, img.width, img.height, targetW, targetH);
 
         // ヘッダー（4行構成：1行目=1, 2行目=15, 3行目=幅, 4行目=分割数1）
-        const headerText = `1
-15
-${targetW}
-1
-`;
+        const headerText = `1\n15\n${targetW}\n1\n`;
         const textData = getFrameTextChunk(targetW, targetH, isShortFormat);
 
         const suffix = isShortFormat ? '_short' : '';
@@ -557,11 +551,7 @@ ${targetW}
         const partChunks = Array.from({ length: splitCount }, () => []);
 
         // ヘッダーはファイル1 (index 0) のみ追加（4行構成：総フレーム数、FPS、横幅、分割数）
-        const headerText = `${totalFrames}
-${fps}
-${targetW}
-${splitCount}
-`;
+        const headerText = `${totalFrames}\n${fps}\n${targetW}\n${splitCount}\n`;
         partChunks[0].push(headerText);
 
         statusText.innerText = `動画変換中... (解像度: ${targetW}×${targetH} / 全 ${totalFrames} フレーム / ${splitCount}分割${isShortFormat ? ' / 短縮表記' : ''})`;
@@ -640,11 +630,10 @@ ${splitCount}
 
           // 「ファイル 1」「ファイル2」「ファイル3」「ファイル4」等の名称に合致するかチェック
           for (let i = 1; i <= 4; i++) {
-            const pattern = new RegExp(`ファイル\s*${i}`, 'i');
+            const pattern = new RegExp(`ファイル\\s*${i}`, 'i');
             if (pattern.test(listName)) {
               // 改行で分割してリストの要素配列として挿入
-              const lines = fileContents[i - 1].split('
-').filter(line => line.length > 0);
+              const lines = fileContents[i - 1].split('\n').filter(line => line.length > 0);
               listInfo[1] = lines;
               updatedCount++;
             }
