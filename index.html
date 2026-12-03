@@ -68,6 +68,43 @@
       color: #cdd6f4;
       box-sizing: border-box;
     }
+    select:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .checkbox-box {
+      grid-column: span 2;
+      background: #1e1e2e;
+      border: 1px solid #45475a;
+      border-radius: 8px;
+      padding: 12px 15px;
+    }
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      margin-bottom: 0;
+      color: #cdd6f4;
+      font-size: 15px;
+    }
+    .checkbox-label input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      cursor: pointer;
+      accent-color: #89b4fa;
+    }
+    .warning-note {
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: rgba(249, 226, 175, 0.12);
+      border-left: 3px solid #f9e2af;
+      border-radius: 4px;
+      font-size: 13px;
+      color: #f9e2af;
+      line-height: 1.5;
+    }
     .main-btn {
       background: #89b4fa;
       color: #11111b;
@@ -217,6 +254,16 @@
       </select>
     </div>
 
+    <div class="checkbox-box">
+      <label class="checkbox-label" for="shortFormatCheckbox">
+        <input type="checkbox" id="shortFormatCheckbox">
+        <span>短縮表記モードを有効にする（#RGB 4文字形式）</span>
+      </label>
+      <div class="warning-note">
+        ⚠️ <strong>注意：</strong>チェックを入れると色データが4文字（<code>#RGB</code>）に短縮されるため、通常の<code>0xRRGGBB</code>形式（約1,677万色）に比べて<strong>表現できる色数が少なくなります（4,096色）</strong>。また、<strong>分割数は「1分割（1ファイル固定）」に自動固定</strong>されます。
+      </div>
+    </div>
+
     <div class="control-full" id="videoSettings">
       <div style="grid-column: span 2;">
         <label>動画の長さ（カット上限）</label>
@@ -267,6 +314,7 @@
         <li><strong>高さの設定:</strong> 描画速度と負荷の兼ね合いから <strong>90</strong> を推奨します（※対応プレイヤーの仕様に合わせて指定してください）。</li>
         <li><strong>動画の長さ・FPS指定:</strong> 用途に合わせてカット上限を設定します。軽量かつスムーズに動く <strong>15 fps</strong> が最もおすすめです。</li>
         <li><strong>分割ファイル数の設定:</strong> データを Scratch のリストに読み込ませる際のメモリ負荷を分散するため、長尺動画は 2〜4 分割に設定してください。</li>
+        <li><strong>短縮表記モード:</strong> データ容量・文字数を抑えたい場合はチェックを入れます（1色あたり4文字の <code>#RGB</code> 形式で出力され、色数は4,096色・分割数は1ファイル固定になります）。</li>
       </ol>
       
       <div class="hint-box">
@@ -298,6 +346,7 @@
   const splitSelect = document.getElementById('splitSelect');
   const durationSelect = document.getElementById('durationSelect');
   const fpsSelect = document.getElementById('fpsSelect');
+  const shortFormatCheckbox = document.getElementById('shortFormatCheckbox');
   const videoSettings = document.getElementById('videoSettings');
   const previewCanvas = document.getElementById('previewCanvas');
   const ctx = previewCanvas.getContext('2d', { willReadFrequently: true });
@@ -312,11 +361,24 @@
 
   let loadedMediaFile = null;
   let loadedSb3File = null;
+  let previousSplitValue = splitSelect.value;
 
   // モーダル開閉
   openHelpBtn.onclick = () => helpModal.style.display = "block";
   closeHelpBtn.onclick = () => helpModal.style.display = "none";
   window.onclick = (e) => { if (e.target === helpModal) helpModal.style.display = "none"; };
+
+  // 短縮表記モードチェックボックス制御
+  shortFormatCheckbox.addEventListener('change', () => {
+    if (shortFormatCheckbox.checked) {
+      previousSplitValue = splitSelect.value;
+      splitSelect.value = '1';
+      splitSelect.disabled = true;
+    } else {
+      splitSelect.disabled = false;
+      splitSelect.value = previousSplitValue;
+    }
+  });
 
   // モード切替制御
   modeSelect.addEventListener('change', () => {
@@ -391,17 +453,28 @@
     ctx.drawImage(element, drawX, drawY, drawW, drawH);
   }
 
-  function getFrameTextChunk(targetW, targetH) {
+  function getFrameTextChunk(targetW, targetH, isShortFormat) {
     const imgData = ctx.getImageData(0, 0, targetW, targetH).data;
     const lines = [];
 
-    for (let i = 0; i < imgData.length; i += 4) {
-      const r = imgData[i].toString(16).padStart(2, '0').toUpperCase();
-      const g = imgData[i + 1].toString(16).padStart(2, '0').toUpperCase();
-      const b = imgData[i + 2].toString(16).padStart(2, '0').toUpperCase();
-      lines.push(`0x${r}${g}${b}`);
+    if (isShortFormat) {
+      for (let i = 0; i < imgData.length; i += 4) {
+        const r = Math.round(imgData[i] / 17).toString(16).toUpperCase();
+        const g = Math.round(imgData[i + 1] / 17).toString(16).toUpperCase();
+        const b = Math.round(imgData[i + 2] / 17).toString(16).toUpperCase();
+        lines.push(`#${r}${g}${b}`);
+      }
+    } else {
+      for (let i = 0; i < imgData.length; i += 4) {
+        const r = imgData[i].toString(16).padStart(2, '0').toUpperCase();
+        const g = imgData[i + 1].toString(16).padStart(2, '0').toUpperCase();
+        const b = imgData[i + 2].toString(16).padStart(2, '0').toUpperCase();
+        lines.push(`0x${r}${g}${b}`);
+      }
     }
-    return lines.join('\n') + '\n';
+    return lines.join('
+') + '
+';
   }
 
   // メイン変換処理
@@ -410,17 +483,19 @@
     convertBtn.disabled = true;
 
     const mode = modeSelect.value;
+    const isShortFormat = shortFormatCheckbox.checked;
+
     if (mode === 'image') {
-      await processImage(loadedMediaFile);
+      await processImage(loadedMediaFile, isShortFormat);
     } else {
-      await processVideo(loadedMediaFile, mode === 'sb3');
+      await processVideo(loadedMediaFile, mode === 'sb3', isShortFormat);
     }
 
     convertBtn.disabled = false;
   });
 
   // 静止画処理
-  function processImage(file) {
+  function processImage(file, isShortFormat) {
     return new Promise((resolve) => {
       const img = new Image();
       img.onload = () => {
@@ -433,15 +508,20 @@
         drawAspectFit(img, img.width, img.height, targetW, targetH);
 
         // ヘッダー（4行構成：1行目=1, 2行目=15, 3行目=幅, 4行目=分割数1）
-        const headerText = `1\n15\n${targetW}\n1\n`;
-        const textData = getFrameTextChunk(targetW, targetH);
+        const headerText = `1
+15
+${targetW}
+1
+`;
+        const textData = getFrameTextChunk(targetW, targetH, isShortFormat);
 
+        const suffix = isShortFormat ? '_short' : '';
         const zip = new JSZip();
-        zip.file(`image_data_${targetW}x${targetH}.txt`, headerText + textData);
+        zip.file(`image_data${suffix}_${targetW}x${targetH}.txt`, headerText + textData);
 
         zip.generateAsync({ type: "blob" }).then((content) => {
-          downloadBlob(content, `image_data_${targetW}x${targetH}.zip`);
-          statusText.innerText = `静止画の変換が完了しました！ (解像度: ${targetW}×${targetH})`;
+          downloadBlob(content, `image_data${suffix}_${targetW}x${targetH}.zip`);
+          statusText.innerText = `静止画の変換が完了しました！ (解像度: ${targetW}×${targetH}${isShortFormat ? ' / 短縮表記' : ''})`;
           progressFill.style.width = "100%";
           resolve();
         });
@@ -451,7 +531,7 @@
   }
 
   // 動画処理（分割・SB3組み込み対応）
-  function processVideo(file, isSb3Mode) {
+  function processVideo(file, isSb3Mode, isShortFormat) {
     return new Promise((resolve) => {
       const video = document.createElement('video');
       video.src = URL.createObjectURL(file);
@@ -470,24 +550,28 @@
         const totalFrames = Math.floor(maxDuration * fps);
         const frameInterval = 1 / fps;
 
-        const splitCount = Number(splitSelect.value); // 1〜4
+        const splitCount = isShortFormat ? 1 : Number(splitSelect.value); // 短縮表記時は1固定
         const framesPerSplit = Math.ceil(totalFrames / splitCount);
 
         // 各分割用文字列バッファの初期化
         const partChunks = Array.from({ length: splitCount }, () => []);
 
         // ヘッダーはファイル1 (index 0) のみ追加（4行構成：総フレーム数、FPS、横幅、分割数）
-        const headerText = `${totalFrames}\n${fps}\n${targetW}\n${splitCount}\n`;
+        const headerText = `${totalFrames}
+${fps}
+${targetW}
+${splitCount}
+`;
         partChunks[0].push(headerText);
 
-        statusText.innerText = `動画変換中... (解像度: ${targetW}×${targetH} / 全 ${totalFrames} フレーム / ${splitCount}分割)`;
+        statusText.innerText = `動画変換中... (解像度: ${targetW}×${targetH} / 全 ${totalFrames} フレーム / ${splitCount}分割${isShortFormat ? ' / 短縮表記' : ''})`;
 
         for (let frame = 0; frame < totalFrames; frame++) {
           video.currentTime = frame * frameInterval;
           await new Promise(r => video.onseeked = r);
 
           drawAspectFit(video, video.videoWidth, video.videoHeight, targetW, targetH);
-          const frameText = getFrameTextChunk(targetW, targetH);
+          const frameText = getFrameTextChunk(targetW, targetH, isShortFormat);
 
           // 分割インデックスの判定
           let targetPartIndex = Math.floor(frame / framesPerSplit);
@@ -504,18 +588,19 @@
 
         // 分割文字列の完成
         const partStrings = partChunks.map(chunks => chunks.join(''));
+        const suffix = isShortFormat ? '_short' : '';
 
         if (isSb3Mode && loadedSb3File) {
           statusText.innerText = "SB3ファイル内にデータを挿入中...";
-          await injectDataIntoSb3(loadedSb3File, partStrings, targetW, targetH, fps);
+          await injectDataIntoSb3(loadedSb3File, partStrings, targetW, targetH, fps, isShortFormat);
         } else {
           statusText.innerText = "ZIPファイルを作成中...";
           const zip = new JSZip();
           for (let i = 0; i < splitCount; i++) {
-            zip.file(`video_data_part${i + 1}_${targetW}x${targetH}.txt`, partStrings[i]);
+            zip.file(`video_data${suffix}_part${i + 1}_${targetW}x${targetH}.txt`, partStrings[i]);
           }
           const content = await zip.generateAsync({ type: "blob" });
-          downloadBlob(content, `video_data_split${splitCount}_${fps}fps_${targetW}x${targetH}.zip`);
+          downloadBlob(content, `video_data${suffix}_split${splitCount}_${fps}fps_${targetW}x${targetH}.zip`);
         }
 
         statusText.innerText = "すべての処理が完了しました！";
@@ -525,7 +610,7 @@
   }
 
   // SB3ファイル解凍・project.json書き換え・再圧縮処理
-  async function injectDataIntoSb3(sb3File, partStrings, targetW, targetH, fps) {
+  async function injectDataIntoSb3(sb3File, partStrings, targetW, targetH, fps, isShortFormat) {
     const sb3Zip = await JSZip.loadAsync(sb3File);
     const jsonFile = sb3Zip.file("project.json");
 
@@ -555,10 +640,11 @@
 
           // 「ファイル 1」「ファイル2」「ファイル3」「ファイル4」等の名称に合致するかチェック
           for (let i = 1; i <= 4; i++) {
-            const pattern = new RegExp(`ファイル\\s*${i}`, 'i');
+            const pattern = new RegExp(`ファイル\s*${i}`, 'i');
             if (pattern.test(listName)) {
               // 改行で分割してリストの要素配列として挿入
-              const lines = fileContents[i - 1].split('\n').filter(line => line.length > 0);
+              const lines = fileContents[i - 1].split('
+').filter(line => line.length > 0);
               listInfo[1] = lines;
               updatedCount++;
             }
@@ -571,8 +657,9 @@
     sb3Zip.file("project.json", JSON.stringify(projectData));
 
     // 再圧縮してSB3ファイルとしてダウンロード
+    const suffix = isShortFormat ? '_short' : '';
     const outputBlob = await sb3Zip.generateAsync({ type: "blob" });
-    downloadBlob(outputBlob, `output_project_${fps}fps_${targetW}x${targetH}.sb3`);
+    downloadBlob(outputBlob, `output_project${suffix}_${fps}fps_${targetW}x${targetH}.sb3`);
     statusText.innerText = `SB3埋め込み完了! (対象リスト: ${updatedCount} 個を更新)`;
   }
 
