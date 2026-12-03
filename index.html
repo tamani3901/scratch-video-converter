@@ -68,10 +68,6 @@
       color: #cdd6f4;
       box-sizing: border-box;
     }
-    select:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
     .checkbox-box {
       grid-column: span 2;
       background: #1e1e2e;
@@ -260,7 +256,7 @@
         <span>短縮表記モードを有効にする（#rgb 4文字形式）</span>
       </label>
       <div class="warning-note">
-        ⚠️ <strong>注意：</strong>チェックを入れると色データが4文字（<code>#rgb</code>）に短縮されるため、標準の<code>#rrggbb</code>形式（約1,677万色）に比べて<strong>表現できる色数が少なくなります（4,096色）</strong>。また、<strong>分割数は「1分割（1ファイル固定）」に自動固定</strong>されます。
+        ⚠️ <strong>注意：</strong>チェックを入れると色データが4文字（<code>#rgb</code>）に短縮されるため、標準の<code>#rrggbb</code>形式（約1,677万色）に比べて<strong>表現できる色数が少なくなります（4,096色）</strong>。
       </div>
     </div>
 
@@ -314,7 +310,7 @@
         <li><strong>高さの設定:</strong> 描画速度と負荷の兼ね合いから <strong>90</strong> を推奨します（※対応プレイヤーの仕様に合わせて指定してください）。</li>
         <li><strong>動画の長さ・FPS指定:</strong> 用途に合わせてカット上限を設定します。軽量かつスムーズに動く <strong>15 fps</strong> が最もおすすめです。</li>
         <li><strong>分割ファイル数の設定:</strong> データを Scratch のリストに読み込ませる際のメモリ負荷を分散するため、長尺動画は 2〜4 分割に設定してください。</li>
-        <li><strong>短縮表記モード:</strong> データ容量・文字数を抑えたい場合はチェックを入れます（1色あたり4文字の <code>#rgb</code> 形式で出力され、色数は4,096色・分割数は1ファイル固定になります）。</li>
+        <li><strong>短縮表記モード:</strong> データ容量・文字数を抑えたい場合はチェックを入れます（1色あたり4文字の <code>#rgb</code> 形式で出力され、色数は4,096色になります）。</li>
       </ol>
       
       <div class="hint-box">
@@ -361,24 +357,11 @@
 
   let loadedMediaFile = null;
   let loadedSb3File = null;
-  let previousSplitValue = splitSelect.value;
 
   // モーダル開閉
   openHelpBtn.onclick = () => { helpModal.style.display = "block"; };
   closeHelpBtn.onclick = () => { helpModal.style.display = "none"; };
   window.onclick = (e) => { if (e.target === helpModal) helpModal.style.display = "none"; };
-
-  // 短縮表記モードチェックボックス制御
-  shortFormatCheckbox.addEventListener('change', () => {
-    if (shortFormatCheckbox.checked) {
-      previousSplitValue = splitSelect.value;
-      splitSelect.value = '1';
-      splitSelect.disabled = true;
-    } else {
-      splitSelect.disabled = false;
-      splitSelect.value = previousSplitValue;
-    }
-  });
 
   // モード切替制御
   modeSelect.addEventListener('change', () => {
@@ -544,7 +527,7 @@
         const totalFrames = Math.floor(maxDuration * fps);
         const frameInterval = 1 / fps;
 
-        const splitCount = isShortFormat ? 1 : Number(splitSelect.value); // 短縮表記時は1固定
+        const splitCount = Number(splitSelect.value); // 1〜4
         const framesPerSplit = Math.ceil(totalFrames / splitCount);
 
         // 各分割用文字列バッファの初期化
